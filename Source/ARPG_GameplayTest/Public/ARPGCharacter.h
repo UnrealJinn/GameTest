@@ -1,44 +1,65 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
+// ARPGCharacter.h
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "AbilitySystemInterface.h"
 #include "AbilitySystemComponent.h"
+#include "GameplayEffectTypes.h"
+#include "InputActionValue.h"
 #include "ARPGCharacter.generated.h"
 
 UCLASS()
 class ARPG_GAMEPLAYTEST_API AARPGCharacter : public ACharacter, public IAbilitySystemInterface 
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 
 public:
-	// Sets default values for this character's properties
-	AARPGCharacter();
-	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+    AARPGCharacter();
+    virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
 protected:
-	// Called when the game starts or when spawned
-	virtual void BeginPlay() override;
+    virtual void BeginPlay() override;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
-	class UAbilitySystemComponent* AbilitySystemComponent;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
+    class UAbilitySystemComponent* AbilitySystemComponent;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
-	class UPlayerAttributeSet* PlayerAttributeSet;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
-	EGameplayEffectReplicationMode ReplicationMode = EGameplayEffectReplicationMode::Mixed;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
+    class UPlayerAttributeSet* PlayerAttributeSet;
 
-	virtual void PossessedBy(AController* NewController) override;
-	virtual void OnRep_PlayerState() override;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
+    EGameplayEffectReplicationMode ReplicationMode = EGameplayEffectReplicationMode::Mixed;
 
-public:	
-	// Called every frame
-	virtual void Tick(float DeltaTime) override;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
+    TSubclassOf<class UGameplayAbility> GrantedAbilityClass;
 
-	// Called to bind functionality to input
-	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
+    FGameplayTagContainer ManaEffectGrantedTags;
 
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AbilitySystem")
+    TSubclassOf<class UGameplayEffect> ManaRestoreEffect;
+
+    // ── Enhanced Input ───────────────────────────────────────────────────────
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+    class UInputMappingContext* DefaultMappingContext;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+    class UInputAction* IA_LeftShift;
+    // ────────────────────────────────────────────────────────────────────────
+
+    virtual void PossessedBy(AController* NewController) override;
+    virtual void OnRep_PlayerState() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+    FDelegateHandle ManaChangedDelegateHandle;
+    FTimerHandle ManaDelayTimerHandle;
+
+    void HandleManaChanged(const FOnAttributeChangeData& Data);
+
+public:
+    virtual void Tick(float DeltaTime) override;
+    virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+
+private:
+    void Input_LeftShift(const FInputActionValue& Value);
 };
